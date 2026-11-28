@@ -1500,7 +1500,6 @@
 1 src/main/zcode/structured/catalog/zcode-at-rest-commands.ts # one-shot at-rest catalog launch probe
 4 src/main/zcode/structured/catalog/zcode-model-catalog-probe.ts # one-shot model catalog probe: launch, table and executable-missing reads
 4 src/main/zcode/structured/conversation/zcode-conversation-copy.ts # one-shot fork backend launch, table and credential reads
-1 src/main/zcode/structured/credentials/zcode-chat-credentials.ts # one-shot v2 plan credential read per chat start
 4 src/main/zcode/structured/launch/zcode-headless-launch.ts # one-shot headless launch: bundled version, runtime and provider table probes
 10 src/main/zcode/structured/launch/zcode-runtime-resolution.ts # one-shot runtime resolution: bundled discovery, ASAR version and provider table probes
 4 src/main/zcode/structured/launch/zcode-structured-launch-resolution.ts # same one-shot launch resolution probes as zcode-headless-launch
