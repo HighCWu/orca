@@ -106,6 +106,10 @@ export const ConsumeCodexResetCreditParams = lazyZodSchema(() =>
     .strict()
 )
 
+export const ConsumeZcodeResetCreditParams = lazyZodSchema(() =>
+  z.object({ resetType: z.enum(['FIVE_HOUR', 'WEEK']) }).strict()
+)
+
 export const AddClaudeFromConfigDirParams = lazyZodSchema(() =>
   z.object({
     configDir: z.string().min(1, 'Missing configDir'),

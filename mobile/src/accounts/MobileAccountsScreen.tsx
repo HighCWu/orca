@@ -1,3 +1,4 @@
+import { ZcodeUsageSection } from './zcode-usage-section'
 import { useEffect, useState, useCallback } from 'react'
 import { View, Text, ScrollView, ActivityIndicator } from 'react-native'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -295,7 +296,9 @@ export function MobileAccountsScreen() {
 
   // Every other provider desktop shows usage for; usage only, since accounts are managed on desktop.
   const renderOtherProviders = () => {
-    const providers = snapshot ? getOtherUsageProviders(snapshot) : []
+    const providers = snapshot
+      ? getOtherUsageProviders(snapshot).filter((limits) => limits.provider !== 'zcode')
+      : []
     if (providers.length === 0) {
       return null
     }
@@ -372,6 +375,15 @@ export function MobileAccountsScreen() {
             ) : null}
             {renderProviderSection('claude')}
             {renderProviderSection('codex')}
+            <ZcodeUsageSection
+              client={client}
+              connected={connState === 'connected'}
+              snapshot={snapshot}
+              busyAccountId={busyAccountId}
+              now={now}
+              onSnapshot={acceptSnapshot}
+              onNotice={setNotice}
+            />
             {renderOtherProviders()}
             <View style={styles.footerHint}>
               <User size={14} color={colors.textMuted} />

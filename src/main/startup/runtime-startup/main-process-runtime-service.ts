@@ -188,7 +188,8 @@ export function configureRuntimeServices(
   const claudeAccounts = core.claudeAccounts
   const codexAccounts = core.codexAccounts
   const rateLimits = core.rateLimits
-  if (!claudeAccounts || !codexAccounts || !rateLimits) {
+  const zcodeResetCredits = core.zcodeResetCredits
+  if (!claudeAccounts || !codexAccounts || !rateLimits || !zcodeResetCredits) {
     throw new Error('Account services must be initialized before runtime wiring')
   }
   configureDesktopCloudServices(runtime, () => store.getSettings(), userDataPath)
@@ -197,7 +198,7 @@ export function configureRuntimeServices(
     allowedOrigins: skillPackageDownloadOrigins(!isPackaged),
     requireHttps: isPackaged
   })
-  runtime.setAccountServices({ claudeAccounts, codexAccounts, rateLimits })
+  runtime.setAccountServices({ claudeAccounts, codexAccounts, rateLimits, zcodeResetCredits })
   installWslOrcadAccountShim(store)
   runtime.setCommitMessageAgentEnvironmentResolvers({
     // Resolve every Codex launch through runtime-home, including default-account hooks/auth.
