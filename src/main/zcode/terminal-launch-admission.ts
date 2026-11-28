@@ -1,4 +1,4 @@
-import type { StructuredAgentCommandSettings } from '../native-chat/structured-agent-command-resolution'
+import type { GlobalSettings } from '../../shared/settings/global-settings-types'
 import { readZCodeInteractiveCapability } from './interactive-capability'
 import { resolveZcodeCliInvocation, type ZcodeCliInvocation } from './zcode-cli-invocation'
 
@@ -8,15 +8,17 @@ export type ZcodeTerminalLaunchAdmission =
 
 export async function readZcodeTerminalLaunchAdmission(
   options: {
-    commandSettings?: StructuredAgentCommandSettings
+    commandSettings?: Partial<Pick<GlobalSettings, 'agentCmdOverrides'>>
     pathEnv?: string
   } = {}
 ): Promise<ZcodeTerminalLaunchAdmission> {
-  const invocation = resolveZcodeCliInvocation(options)
+  const invocation = await resolveZcodeCliInvocation(options)
   if (invocation.source === 'desktop-bundle') {
     return { status: 'desktop-only', invocation }
   }
-  const capability = await readZCodeInteractiveCapability(invocation)
+  const capability = await readZCodeInteractiveCapability(options.commandSettings, {
+    pathEnv: options.pathEnv
+  })
   return capability === 'interactive'
     ? { status: 'available', invocation }
     : { status: 'unverified', invocation }
@@ -24,7 +26,7 @@ export async function readZcodeTerminalLaunchAdmission(
 
 export async function assertZcodeTerminalLaunchAvailable(
   options: {
-    commandSettings?: StructuredAgentCommandSettings
+    commandSettings?: Partial<Pick<GlobalSettings, 'agentCmdOverrides'>>
     pathEnv?: string
   } = {}
 ): Promise<void> {

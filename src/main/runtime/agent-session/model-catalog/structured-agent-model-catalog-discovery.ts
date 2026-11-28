@@ -1,12 +1,15 @@
 // Use session launch resolvers, including missing-program env refresh, for probes so catalogs match the binary/account sessions actually use.
 
-import { createAcpModelCatalogProbe } from '../../../acp/acp-model-catalog-probe'
-import { acpListingNeedsChatFolder, type AcpLaunchSpec } from '../../../acp/acp-launch-specs'
+import { createAcpModelCatalogProbe } from '../../../acp/discovery/acp-model-catalog-probe'
+import { acpListingNeedsChatFolder } from '../../../acp/discovery/acp-model-discovery-policy'
+import type { AcpLaunchSpec } from '../../../acp/launch/acp-launch-contract'
 import {
   createClaudeModelCatalogProbe,
   type ClaudeModelCatalogProbeDeps
-} from '../../../claude/claude-model-catalog-probe'
+} from '../../../claude/model-catalog/claude-model-catalog-probe'
 import { createCodexModelCatalogProbe } from '../../../codex/structured/catalog/codex-model-catalog-probe'
+import { createZcodeModelCatalogProbe } from '../../../zcode/structured/catalog/zcode-model-catalog-probe'
+import { resolveZcodeChatCredentials } from '../../../zcode/structured/credentials/zcode-chat-credentials'
 import type { AgentModelCatalogDiscovery } from '../../../native-chat/agent-model-catalog/agent-model-catalog-discovery'
 import type { StructuredAgentModelCatalogContext } from '../installation/structured-agent-runtime-registration-types'
 import type { StructuredAgentSessionRuntimeDeps } from '../installation/structured-agent-session-runtime-contract'
@@ -76,22 +79,52 @@ export function acpModelCatalogDiscovery(
   spec: AcpLaunchSpec,
   { deps, environment }: StructuredAgentModelCatalogContext
 ): AgentModelCatalogDiscovery {
-  const discovery = spec.modelDiscovery
-  if (discovery.kind === 'unavailable') {
-    return { kind: 'unavailable', reason: discovery.reason }
+  // The probe lists through whichever install, Orca's or the host's, the account launches.
+  const listings = [
+    spec,
+    ...(spec.hostBackend ? [spec.hostBackend.spec, ...(spec.hostBackend.otherSpecs ?? [])] : [])
+  ]
+    .map(({ modelDiscovery }) => modelDiscovery)
+    .filter((discovery) => discovery.kind !== 'unavailable')
+  if (listings.length === 0 && spec.modelDiscovery.kind === 'unavailable') {
+    return { kind: 'unavailable', reason: spec.modelDiscovery.reason }
   }
   return {
     kind: 'probe',
-    listingNamesConfiguredModel: discovery.listingNamesConfiguredModel,
-    ...(acpListingNeedsChatFolder(discovery) ? { listsInChatFolder: true as const } : {}),
+    listingNamesConfiguredModel: listings.some((listing) => listing.listingNamesConfiguredModel),
+    ...(listings.some(acpListingNeedsChatFolder) ? { listsInChatFolder: true as const } : {}),
+    ...(listings.some((listing) => listing.kind === 'session' && listing.listsOnDemand)
+      ? { listsOnDemand: true as const }
+      : {}),
     probe: createAcpModelCatalogProbe(spec, {
       resolveEnvironment: environment.resolveBaseEnvironment,
+      resolveSavedEnvironment: () => environment.resolveBaseEnvironment(true),
       refreshEnvironmentAfterMiss: environment.refreshAfterMissingProgram,
       dataDirectory: deps.stateDirectory,
       ...(deps.resolveAgentLaunchEnv ? { resolveLaunchEnv: deps.resolveAgentLaunchEnv } : {}),
       ...(deps.resolveAgentCommandSettings
         ? { resolveCommandSettings: deps.resolveAgentCommandSettings }
         : {})
+    })
+  }
+}
+
+export function zcodeModelCatalogDiscovery({
+  deps,
+  environment
+}: StructuredAgentModelCatalogContext): AgentModelCatalogDiscovery {
+  return {
+    kind: 'probe',
+    // The projection names the account's current model alongside the listing.
+    listingNamesConfiguredModel: true,
+    probe: createZcodeModelCatalogProbe({
+      // The per-agent overlay decides which PATH finds zcode; probing the base environment
+      // would report the CLI missing where a chat launch would find it.
+      resolveEnvironment: () => environment.resolveAgentEnvironment('zcode'),
+      resolveCommandSettings: deps.resolveAgentCommandSettings,
+      resolveLaunchArgs: () => deps.resolveLaunchArgs('zcode'),
+      resolveChatCredentials: () =>
+        resolveZcodeChatCredentials({ site: deps.resolveZcodeChatPlanSite?.() })
     })
   }
 }
