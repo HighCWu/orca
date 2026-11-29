@@ -84,8 +84,10 @@ export function createZcodeModelCatalogProbe(
       ): Promise<AgentModelCatalogSuccess> => {
         assertStructuredAgentResolutionCurrent(runOperation)
         signal?.throwIfAborted()
-        // Frames can arrive before the spawn promise settles, so asks route through a holder.
-        let asks: ((request: ZcodeAppServerServerRequest) => void) | null = null
+        const earlyRequests: ZcodeAppServerServerRequest[] = []
+        let asks = (request: ZcodeAppServerServerRequest): void => {
+          earlyRequests.push(request)
+        }
         let declaredModels: readonly { providerId: string; modelId: string }[] = []
         const connection = await spawnZcodeAppServerConnection(
           {
@@ -98,13 +100,22 @@ export function createZcodeModelCatalogProbe(
             envToDelete: zcodeDesktopEnvKeys(environment, launch.env)
           },
           {
-            onServerRequest: (request) => asks?.(request)
+            onServerRequest: (request) => asks(request)
           }
         )
-        const chatCredentials = await deps.resolveChatCredentials()
-        asks = (request) => answerProbeAsk(connection, request, chatCredentials)
+        const closeOnAbort = (): void => {
+          void connection.close().catch(() => false)
+        }
+        signal?.addEventListener('abort', closeOnAbort, { once: true })
         try {
           signal?.throwIfAborted()
+          const chatCredentials = await deps.resolveChatCredentials()
+          signal?.throwIfAborted()
+          assertStructuredAgentResolutionCurrent(runOperation)
+          asks = (request) => answerProbeAsk(connection, request, chatCredentials)
+          for (const request of earlyRequests.splice(0)) {
+            asks(request)
+          }
           // The backend accepts nothing until its storage boots, which it announces no other way
           // than accepting a session: retry the handshake inside the run's own budget instead of
           // parking the whole budget on a fixed wait (a listing must land while pickers wait).
@@ -219,6 +230,8 @@ export function createZcodeModelCatalogProbe(
           }
           throw error
         } finally {
+          signal?.removeEventListener('abort', closeOnAbort)
+          earlyRequests.length = 0
           await connection.close().catch(() => false)
         }
       }
