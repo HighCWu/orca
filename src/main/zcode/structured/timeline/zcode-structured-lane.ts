@@ -95,6 +95,23 @@ export class ZcodeStructuredLane {
     })
   }
 
+  /** A command response must not overtake its confirmed journal state under backpressure. */
+  whenDrained(): Promise<void> {
+    return new Promise((resolve, reject) => {
+      const check = (): void => {
+        if (this.failed || this.disposed) {
+          this.turnWatchers.delete(check)
+          reject(new Error('zcode timeline closed before the goal was recorded'))
+        } else if (this.backlog.length === 0) {
+          this.turnWatchers.delete(check)
+          resolve()
+        }
+      }
+      this.turnWatchers.add(check)
+      check()
+    })
+  }
+
   retry(): void {
     this.drain()
   }

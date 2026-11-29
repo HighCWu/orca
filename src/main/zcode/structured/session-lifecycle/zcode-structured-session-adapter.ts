@@ -162,7 +162,7 @@ export class ZcodeStructuredSessionAdapter implements StructuredAgentSessionAdap
     return session.armPendingOutput(input)
   }
 
-  /** Orca's goal changes are one zcode `session/goal` write; the host journals the objective. */
+  /** Persist the provider's confirmed goal before the host reports success. */
   changeThreadGoal: NonNullable<StructuredAgentSessionAdapter['changeThreadGoal']> = async (
     input
   ) => {
@@ -176,6 +176,7 @@ export class ZcodeStructuredSessionAdapter implements StructuredAgentSessionAdap
       providerSessionId,
       change: input.change,
       replacesGoal: input.replacesGoal,
+      recordSnapshot: (snapshot) => session.recordGoalSnapshot(snapshot),
       timeoutMs: this.deps.requestTimeoutMs ?? null,
       ...(input.signal ? { signal: input.signal } : {})
     })

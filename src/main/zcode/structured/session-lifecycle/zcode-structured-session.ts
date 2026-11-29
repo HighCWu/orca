@@ -8,6 +8,7 @@ import { createZcodeAppServerCapabilityCache } from '../../app-server/zcode-app-
 import { readRecord, readString } from '../catalog/zcode-model-catalog-rows'
 import { requestZcodeSkillCatalog } from '../catalog/zcode-skill-catalog'
 import type { ZcodeStructuredLane } from '../timeline/zcode-structured-lane'
+import { zcodeGoalSnapshotEvents } from '../timeline/zcode-goal-events'
 import { ZcodeStructuredOptions } from '../options/zcode-structured-options'
 import { ZcodeStructuredPrompts } from '../prompts/zcode-structured-prompts'
 import { ZcodeStructuredTurns } from '../turns/zcode-structured-turns'
@@ -165,6 +166,24 @@ export class ZcodeStructuredSession {
 
   sinkForOpen(): StructuredAgentSessionEventSink {
     return this.sink
+  }
+
+  async recordGoalSnapshot(snapshot: unknown): Promise<void> {
+    const lane = this.lane
+    if (!lane || !this.providerSessionId || !this.acceptsRequests()) {
+      throw new Error('zcode session closed before the goal was recorded')
+    }
+    const events = zcodeGoalSnapshotEvents(this.providerSessionId, snapshot)
+    if (events.length === 0) {
+      throw new Error('zcode did not confirm the goal state')
+    }
+    lane.apply(events)
+    await lane.whenDrained()
+    lane.flush()
+    const written = await this.sink.written?.()
+    if (written && !written.ok) {
+      throw written.error
+    }
   }
 
   adoptSnapshotContextWindow(window: number): void {
