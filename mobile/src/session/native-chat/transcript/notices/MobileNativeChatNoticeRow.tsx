@@ -225,6 +225,12 @@ export function MobileNativeChatNoticeRow({
           {nativeChatHostStatusCopy(t)[look.presentation]}
         </Text>
       )
+    case 'model-switch':
+      return (
+        <Text selectable={INLINE_TEXT_SELECTION} style={aside}>
+          {notice.text}
+        </Text>
+      )
     case 'model-fallback':
       return (
         <Text selectable={INLINE_TEXT_SELECTION} style={aside}>
