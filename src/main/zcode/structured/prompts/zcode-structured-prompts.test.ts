@@ -4,6 +4,7 @@ import {
   target
 } from '../../../native-chat/agent-session-journal/journal-sql-message.test-fixture'
 import { runJournalSqlSteps } from '../../../native-chat/agent-session-journal/journal-sql-steps'
+import { applyJournalDomainPromptMutation } from '../../../native-chat/agent-session-journal/journal-domain-prompt-mutation'
 import { runJournalTransaction } from '../../../native-chat/agent-session-journal/database/journal-database'
 import type { JournalWriterStep } from '../../../native-chat/agent-session-journal/writing/journal-writer-step'
 import { structuredAgentSessionJournalAppendOptions } from '../../../native-chat/agent-session-wire/journal-ingress/structured-agent-session-journal-append-options'
@@ -12,7 +13,7 @@ import { ZcodeStructuredLane } from '../timeline/zcode-structured-lane'
 import { ZcodeStructuredPrompts } from './zcode-structured-prompts'
 
 it('binds saved request incarnations and fences stale cards and competing answers until commit', async () => {
-  const { db } = messageFixture()
+  const { db, item } = messageFixture()
   const replies: unknown[] = []
   let lane: ZcodeStructuredLane | null = null
   const prompts = new ZcodeStructuredPrompts({
@@ -66,7 +67,32 @@ it('binds saved request incarnations and fences stale cards and competing answer
   }
   const response = { kind: 'option', optionId: 'allow' } as const
   const answer = (itemId: string, commit: () => Promise<void> = async () => {}) =>
-    prompts.answer({ itemId, response, commit })
+    prompts.answer({
+      itemId,
+      response,
+      commit: async () => {
+        await commit()
+        runJournalTransaction(db, () =>
+          applyJournalDomainPromptMutation(
+            db,
+            target,
+            {
+              itemId,
+              expectedRevision: item(itemId)!.revision,
+              kind: 'approval',
+              resolution: {
+                state: 'resolved',
+                selectedOptionId: 'allow',
+                resolvedBy: 'client',
+                resolvedAt: 100
+              },
+              options: { fence: 1, turnScope: { kind: 'thread' } }
+            },
+            100
+          )
+        )
+      }
+    })
   try {
     lane = createLane('generation-one')
     const first = prompts.handle(method, params, frame)
@@ -92,6 +118,9 @@ it('binds saved request incarnations and fences stale cards and competing answer
     await accepted
     expect(await first).toEqual({ decision: 'allow' })
     expect(await repeated).toEqual({ decision: 'allow' })
+    expect(item(firstId)?.body).toMatchObject({
+      resolution: { state: 'resolved', selectedOptionId: 'allow', resolvedBy: 'client' }
+    })
 
     const reused = prompts.handle(method, params, frame)
     const secondId = savedIds()[1]
