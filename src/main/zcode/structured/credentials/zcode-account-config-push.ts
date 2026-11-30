@@ -55,7 +55,7 @@ export function zcodeBuiltinRevision(found: ReadTable): string {
 }
 
 /** `zcode-builtin` marker of the standalone-account refusal, so starts can retry on a bundle. */
-const STANDALONE_ACCOUNT_MARKER = /Standalone Account|本进程管理/u
+const STANDALONE_ACCOUNT_MARKER = /Standalone Account|\u672c\u8fdb\u7a0b\u7ba1\u7406/u
 
 export function isZcodeStandaloneAccountRefusal(error: unknown): boolean {
   return (
