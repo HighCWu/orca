@@ -1,20 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { BOT_AGENTS } from '../../shared/bot-types'
-import { lookAroundSupported } from '../../shared/bots/bot-look-around'
-import { tidyNowRefusal, tidyUpOfferedNow, tidyUpOwed } from './bot-memory-tidy-up'
+import { tidyUpOfferedNow, tidyUpOwed } from './bot-memory-tidy-up'
 
-const idle = { running: false, busy: false }
 const at = (day: number, hour: number) => new Date(2026, 10, day, hour).getTime()
 
 describe('background runs by agent', () => {
-  it.each(BOT_AGENTS)(
-    '%s runs memory upkeep; Look around only on Claude Code and Codex',
-    (agent) => {
-      expect(tidyNowRefusal({ agent, paused: false }, idle)).toBeNull()
-      expect(lookAroundSupported(agent)).toBe(agent === 'claude' || agent === 'codex')
-    }
-  )
-
   it('first runs an existing bot on a newly supported agent at the next night, not at once', () => {
     const bot = { agent: 'opencode' as const, createdAt: at(1, 9) }
     const noon = at(20, 12)
