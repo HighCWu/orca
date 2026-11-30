@@ -114,6 +114,9 @@ export function decideRequest(
           ...(event.outlivesTurn ? { outlivesTurn: true as const } : {})
         },
         onResolved: (outcome) => {
+          if (outcome.kind === 'committed' && outcome.itemId) {
+            event.onBound?.(outcome.itemId)
+          }
           if (outcome.kind === 'dropped' && state.items.get(key) === opened) {
             if (previous) {
               state.items.set(key, previous)

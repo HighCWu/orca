@@ -3,7 +3,6 @@ import {
   AgentSessionPromptAnswerRejectedError,
   AgentSessionPromptUnavailableError
 } from '../../../native-chat/agent-session-wire/providers/structured-agent-session-adapter-errors'
-import type { ProviderTimelineEvent } from '../../../native-chat/agent-session-timeline/provider-timeline-event'
 import type { ZcodeStructuredLane } from '../timeline/zcode-structured-lane'
 import { zcodeInteractionPresentation } from './zcode-structured-interactions'
 
@@ -13,6 +12,7 @@ import { zcodeInteractionPresentation } from './zcode-structured-interactions'
 
 type OpenRequest = {
   key: string
+  itemId: string | null
   /** zcode's own correlation id, shared by every reannounce of this request. */
   requestId: string | null
   /** Every frame this request announced under; the answer replies on all of them. */
@@ -68,19 +68,10 @@ export class ZcodeStructuredPrompts {
       return Promise.resolve(reply)
     }
     const key = `${method}:${JSON.stringify(frameId)}`
-    const events: ProviderTimelineEvent[] = [
-      {
-        type: 'request.open',
-        request: key,
-        body: presentation.body,
-        join: { thread: lane.translator.providerSessionId },
-        outlivesTurn: true
-      }
-    ]
-    lane.apply(events)
     return new Promise((resolve) => {
       const entry: OpenRequest = {
         key,
+        itemId: null,
         requestId: presentation.requestId,
         frameIds: [frameId],
         // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: zcode app-server frames and provider responses own these payload shapes.
@@ -98,6 +89,18 @@ export class ZcodeStructuredPrompts {
         }
       }
       this.open.set(key, entry)
+      lane.apply([
+        {
+          type: 'request.open',
+          request: key,
+          body: presentation.body,
+          join: { thread: lane.translator.providerSessionId },
+          outlivesTurn: true,
+          onBound: (itemId) => {
+            entry.itemId = itemId
+          }
+        }
+      ])
     })
   }
 
@@ -162,7 +165,7 @@ export class ZcodeStructuredPrompts {
 
   private findByItemId(itemId: string): OpenRequest | null {
     for (const entry of this.open.values()) {
-      if (!entry.claimed && entry.key === itemId) {
+      if (!entry.claimed && entry.itemId === itemId) {
         return entry
       }
     }

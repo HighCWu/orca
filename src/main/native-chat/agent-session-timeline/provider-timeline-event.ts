@@ -102,6 +102,8 @@ export type ProviderTimelineEvent =
       request: string
       body: ProviderTimelineRequestBody
       outlivesTurn?: true
+      /** The writer selects the incarnation before binding the live request. */
+      onBound?: (itemId: string) => void
     } & Produced &
       Joined)
   /** Withdraw only unanswered requests. */

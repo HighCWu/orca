@@ -61,6 +61,7 @@ export type JournalStepOutcome =
   | {
       kind: 'committed'
       wrote: boolean
+      itemId?: string
       stopped?: true
     }
   | {
