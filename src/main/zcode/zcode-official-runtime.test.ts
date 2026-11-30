@@ -110,6 +110,7 @@ describe('zcode official runtime discovery', async () => {
     expect(
       await probeZcodeOfficialRuntimes(['/opt/Other/zcode', '/opt/ZCode'], {
         exists,
+        realpath: async (path) => path,
         platform: 'linux'
       })
     ).toEqual({
