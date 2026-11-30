@@ -55,7 +55,8 @@ const ARGS_BY_CHOICE: Record<AgentChatPermissionMode, Partial<Record<TuiAgent, s
 
 /** The flag text Orca adds for this choice; empty for `own` or a choice the agent lacks. */
 export function agentPermissionArgs(agent: TuiAgent, choice: AgentPermissionChoice): string {
-  return choice === 'own' ? '' : (ARGS_BY_CHOICE[choice][agent] ?? '')
+  const effectiveChoice = agent === 'zcode' && choice === 'auto' ? 'ask' : choice
+  return effectiveChoice === 'own' ? '' : (ARGS_BY_CHOICE[effectiveChoice][agent] ?? '')
 }
 
 /** The environment Orca adds for this choice (Goose's bypass is an env var). */
@@ -83,7 +84,7 @@ export function agentPermissionHasTerminalChoice(
     )
   }
   return (
-    agentPermissionArgs(agent, choice) !== '' ||
+    (ARGS_BY_CHOICE[choice][agent] ?? '') !== '' ||
     Object.keys(agentPermissionEnv(agent, choice)).length > 0
   )
 }
@@ -120,11 +121,11 @@ export function resolveAgentPermission(
 ): { choice: AgentPermissionChoice; source: 'agent' | 'all' } {
   const override = settings?.agentPermissionOverrides?.[agent]
   if (isAgentPermissionChoice(override)) {
-    return { choice: override, source: 'agent' }
+    return { choice: agent === 'zcode' && override === 'auto' ? 'ask' : override, source: 'agent' }
   }
   const fallback = settings?.agentPermissionDefault
   const choice = isAgentPermissionChoice(fallback) ? fallback : 'own'
-  return { choice, source: 'all' }
+  return { choice: agent === 'zcode' && choice === 'auto' ? 'ask' : choice, source: 'all' }
 }
 
 export function normalizeAgentPermissionOverrides(

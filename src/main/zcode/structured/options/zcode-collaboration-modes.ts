@@ -3,7 +3,6 @@ import type { ZcodeAppServerConnection } from '../../app-server/zcode-app-server
 const PERMISSION_MODES_BY_ZCODE_MODE: Record<string, string> = {
   build: 'ask',
   edit: 'accept-edits',
-  auto: 'auto',
   yolo: 'full-access'
 }
 
@@ -14,6 +13,10 @@ export function permissionModeOfZcodeMode(mode: string | null): string | undefin
 
 /** The zcode collaboration mode an Orca permission pick writes; undefined has no equivalent. */
 export function zcodeModeOfPermissionMode(permissionMode: string): string | undefined {
+  // Older clients saved Auto before ZCode implemented it; never inherit a broader provider mode.
+  if (permissionMode === 'auto') {
+    return 'build'
+  }
   for (const [mode, permission] of Object.entries(PERMISSION_MODES_BY_ZCODE_MODE)) {
     if (permission === permissionMode) {
       return mode
@@ -42,7 +45,9 @@ export class ZcodeCollaborationModes {
         : mode === 'plan' || (this.planEnabled && !this.legacyPlanMode)
     if (mode !== 'plan') {
       this.currentMode = mode
-      if (permissionModeOfZcodeMode(mode) && (!this.planEnabled || !nextPlan)) {
+      if (mode === 'auto') {
+        this.nonPlanMode = 'build'
+      } else if (permissionModeOfZcodeMode(mode) && (!this.planEnabled || !nextPlan)) {
         this.nonPlanMode = mode
       }
     }
@@ -82,6 +87,11 @@ export class ZcodeCollaborationModes {
     if (permissionMode) {
       this.nonPlanMode = permissionMode
     }
-    return { [key]: value }
+    return {
+      [key]:
+        key === 'permissionMode'
+          ? (permissionModeOfZcodeMode(permissionMode ?? null) ?? value)
+          : value
+    }
   }
 }

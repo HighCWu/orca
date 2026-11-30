@@ -10,16 +10,10 @@ import { createStructuredAgentSessionLogger } from '../../../native-chat/agent-s
 import { writeZcodeInstructions } from '../launch/zcode-structured-instructions'
 import { zcodeReadOnlyToolAllowlist } from '../prompts/zcode-structured-read-only'
 import type { ZcodeStructuredSession } from './zcode-structured-session'
+import { zcodeModeOfPermissionMode } from '../options/zcode-collaboration-modes'
 
 // The open handshake: push the account snapshot, create or resume the provider session,
 // subscribe to its event stream, then apply the launch's model choice to a new session.
-
-const MODE_BY_PERMISSION: Record<string, string> = {
-  ask: 'build',
-  'accept-edits': 'edit',
-  auto: 'auto',
-  'full-access': 'yolo'
-}
 
 export async function openZcodeSession(
   session: ZcodeStructuredSession,
@@ -59,7 +53,7 @@ export async function openZcodeSession(
   const mode =
     session.deps.launch.permissionMode === undefined
       ? undefined
-      : MODE_BY_PERMISSION[session.deps.launch.permissionMode]
+      : zcodeModeOfPermissionMode(session.deps.launch.permissionMode)
   let providerSessionId: string | null = null
   if (session.deps.resumeSessionId) {
     providerSessionId = await resumeSession(session, session.deps.resumeSessionId, signal)

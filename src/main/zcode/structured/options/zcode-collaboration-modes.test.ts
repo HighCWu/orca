@@ -18,7 +18,6 @@ it('keeps the acknowledged permission across Plan without leaving Plan for a per
   const options = new ZcodeStructuredOptions()
   for (const [permission, mode] of [
     ['accept-edits', 'edit'],
-    ['auto', 'auto'],
     ['full-access', 'yolo']
   ] as const) {
     await options.write(connection, 'session', 'permissionMode', permission, null)
@@ -36,7 +35,7 @@ it('keeps the acknowledged permission across Plan without leaving Plan for a per
   await options.write(connection, 'session', 'interactionMode', 'plan', null)
   rejectNext = true
   await expect(
-    options.write(connection, 'session', 'permissionMode', 'auto', null)
+    options.write(connection, 'session', 'permissionMode', 'accept-edits', null)
   ).rejects.toThrow('Provider refused')
   expect(options.live(null).current).toMatchObject({
     interactionMode: 'plan',
@@ -55,12 +54,15 @@ it('keeps the acknowledged permission across Plan without leaving Plan for a per
   options.adoptMode('auto')
   await options.write(connection, 'session', 'interactionMode', 'plan', null)
   await options.write(connection, 'session', 'interactionMode', 'default', null)
-  expect(providerMode).toBe('auto')
+  expect(providerMode).toBe('build')
   options.adoptMode('auto', true)
+  await expect(
+    options.write(connection, 'session', 'permissionMode', 'auto', null)
+  ).resolves.toEqual({ permissionMode: 'ask' })
   options.adoptProjectionSettings({ mode: { current: 'auto' } })
   expect(options.live(null).current).toMatchObject({
     interactionMode: 'plan',
-    permissionMode: 'auto'
+    permissionMode: 'ask'
   })
   options.adoptMode('build', false)
   expect(options.live(null).current).toMatchObject({
@@ -70,8 +72,6 @@ it('keeps the acknowledged permission across Plan without leaving Plan for a per
   options.adoptMode('plan')
   expect(options.live(null).current.interactionMode).toBe('plan')
   options.adoptProjectionSettings({ mode: { current: 'auto' } })
-  expect(options.live(null).current).toMatchObject({
-    interactionMode: 'default',
-    permissionMode: 'auto'
-  })
+  expect(options.live(null).current.interactionMode).toBe('default')
+  expect(options.live(null).current.permissionMode).toBeUndefined()
 })
