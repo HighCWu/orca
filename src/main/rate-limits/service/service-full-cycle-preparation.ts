@@ -48,7 +48,7 @@ export abstract class RateLimitServiceFullCyclePreparation extends RateLimitServ
     const miniMaxEndpoint = miniMaxConfigResult.config.endpoint
     const miniMaxApiKey = miniMaxConfigResult.config.apiKey
     const zcodePlanConfigResult = await this.resolveZcodePlanConfig()
-    const [{ readGrokAuthSession }, { zcodePlanCredentialOf }] = await Promise.all([
+    const [{ readGrokAuthSession }, zcodeUsage] = await Promise.all([
       import('../providers/grok/grok-auth'),
       import('../providers/zcode/zcode-usage-fetcher')
     ])
@@ -107,7 +107,7 @@ export abstract class RateLimitServiceFullCyclePreparation extends RateLimitServ
     }
     const zcodeGeneration = this.zcodeFetchGeneration
     const zcodePlanCredential = zcodePlanApiKey
-      ? zcodePlanCredentialOf(zcodePlanConfigResult.config)
+      ? zcodeUsage.zcodePlanCredentialOf(zcodePlanConfigResult.config)
       : null
     this.updateState({
       ...previousState,
