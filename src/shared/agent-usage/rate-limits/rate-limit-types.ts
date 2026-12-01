@@ -123,6 +123,8 @@ export type ProviderRateLimits = {
   /** Available earned Codex rate-limit reset credits, if reported. The week pool rides the
    *  optional fields — zcode's GLM plan issues weekly-window cards from the same endpoint. */
   rateLimitResetCredits?: {
+    /** Opaque ZCode host/account binding; absence keeps older hosts read-only. */
+    confirmationScope?: string
     availableCount: number
     /** Total earned reset credits, including spent or expired credits, if reported. */
     totalEarnedCount?: number
@@ -136,6 +138,8 @@ export type ProviderRateLimits = {
     weekAvailableCount?: number
     weekNextExpiresAt?: number | null
   } | null
+  /** Only unresolved reset types for the host's current CLI account; never contains ledger keys. */
+  zcodeResetRecovery?: { confirmationScope: string; pendingTypes: ('FIVE_HOUR' | 'WEEK')[] }
   /** Subscription plan tier for the active account (Codex `plan_type`, e.g. "plus"). */
   planType?: string | null
   /** Unix ms timestamp of the last successful data update. */
@@ -150,6 +154,10 @@ export type CodexRateLimitResetOutcome = 'reset' | 'nothingToReset' | 'noCredit'
 
 export type CodexRateLimitResetResult = {
   outcome: CodexRateLimitResetOutcome
+  state: RateLimitState
+}
+
+export type ZcodeRateLimitResetResult = {
   state: RateLimitState
 }
 
