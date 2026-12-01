@@ -188,7 +188,6 @@
 6 src/main/claude-accounts/sign-in/claude-account-folder.ts
 2 src/main/claude-accounts/sign-in/claude-account-registration.ts
 7 src/main/claude-accounts/sign-in/claude-command-process.ts
-2 src/main/claude-usage/store.ts
 2 src/main/claude-usage/transcript-file-discovery.ts
 13 src/main/claude/agent-view/agent-view-install.ts
 2 src/main/claude/agent-view/agent-view-plugin.ts
@@ -258,8 +257,6 @@
 1 src/main/codex-accounts/runtime-home/wsl/wsl-codex-auth-batch-reader.ts
 2 src/main/codex-accounts/service.ts
 10 src/main/codex-cli/command.ts
-1 src/main/codex-usage/codex-usage-provider.ts
-1 src/main/codex-usage/store.ts
 1 src/main/codex/app-server/codex-app-server-connection.ts
 2 src/main/codex/app-server/codex-app-server-session.ts
 1 src/main/codex/app-server/shared-servers/codex-shared-server-windows-job.ts # the windows-process-tree loader: one cached readFileSync per process (relay addon check)
@@ -558,7 +555,6 @@
 1 src/main/ipc/accounts/cursor-accounts.ts
 1 src/main/ipc/accounts/grok-accounts.ts
 1 src/main/ipc/accounts/lazy-codex-accounts-handlers.ts # codex account handler charge moved from register-core-handlers; module imports on first invoke, never at boot
-3 src/main/ipc/accounts/zcode-plan-credentials.ts
 1 src/main/ipc/ai-vault/ai-vault-search.ts
 1 src/main/ipc/ai-vault/ai-vault-subagent-list.ts
 4 src/main/ipc/app.ts
@@ -758,8 +754,6 @@
 1 src/main/media/media-preview-protocol.ts
 1 src/main/memory/hydrate-local-pty-registry.ts
 13 src/main/mimo/hook-service.ts
-1 src/main/muse-usage/muse-usage-provider.ts
-1 src/main/muse-usage/store.ts
 8 src/main/muse/hook-service.ts
 5 src/main/native-chat/agent-launch/structured-agent-command-resolution.ts
 1 src/main/native-chat/agent-model-catalog/agent-model-catalog-probe-runner.ts
@@ -808,7 +802,6 @@
 4 src/main/observability/index.ts
 4 src/main/observability/local-file-sink.ts
 2 src/main/omp/omp-transcript-import.ts
-2 src/main/opencode-usage/store.ts # scanOpenCodeUsageDatabasesViaWorker moved here from the deleted opencode-usage-provider.ts; net-neutral, matches claude-usage/store.ts
 1 src/main/opencode/acp/opencode-acp-connection.ts
 1 src/main/opencode/model-launch/opencode-launch-capabilities.ts
 1 src/main/opencode/model-launch/opencode-launch-model-context.ts
@@ -1088,11 +1081,7 @@
 1 src/main/rate-limits/providers/muse/muse-usage-fetcher.ts
 3 src/main/rate-limits/providers/opencode-go/opencode-go-api-key-source.ts
 1 src/main/rate-limits/providers/opencode-go/opencode-go-usage-source-selection.ts
-4 src/main/rate-limits/providers/zcode/zcode-usage-credentials.ts
-2 src/main/rate-limits/providers/zcode/zcode-usage-fetcher.ts
 1 src/main/rate-limits/service/service-fetch-targets.ts
-1 src/main/rate-limits/service/service-full-cycle-application.ts
-1 src/main/rate-limits/service/service-full-cycle-preparation.ts
 1 src/main/rate-limits/service/service-inactive-accounts.ts
 1 src/main/rate-limits/service/service-state.ts
 1 src/main/rate-limits/service/service-target-usage-read.ts # the same sync Codex state-db read the poller already does, reached only when the WSL HTTP read fails; bounded by the renderer TTL and Retry-After
@@ -1104,11 +1093,11 @@
 2 src/main/runtime/agent-session/environment/structured-session-child-env.ts
 2 src/main/runtime/agent-session/installation/runtime-structured-agent-host.ts
 3 src/main/runtime/agent-session/installation/structured-agent-runtime-metadata.ts
-3 src/main/runtime/agent-session/installation/structured-agent-runtime-registrations.ts # claudeStructuredLaunchPart now names claudeOwnServerNames (one config lookup per launch with host servers)
+3 src/main/runtime/agent-session/installation/structured-agent-runtime-registrations.ts # zcode adapter joins the codex/claude/opencode startup wiring; one-shot probes each
 1 src/main/runtime/agent-session/installation/structured-agent-session-host-assembly.ts
 1 src/main/runtime/agent-session/installation/structured-agent-session-runtime-teardown.ts
 2 src/main/runtime/agent-session/installation/structured-agent-session-runtime.ts
-1 src/main/runtime/agent-session/model-catalog/structured-agent-model-catalog-discovery.ts
+2 src/main/runtime/agent-session/model-catalog/structured-agent-model-catalog-discovery.ts # zcode probe joins the codex catalog startup
 1 src/main/runtime/agent-session/ownership/agent-session-claim-identity.ts
 4 src/main/runtime/agent-session/ownership/agent-session-process-identity-probe.ts
 1 src/main/runtime/agent-session/records/agent-session-record-store-slot.ts
@@ -1210,7 +1199,6 @@
 2 src/main/runtime/repositories/runtime-repository-registration-controller.ts
 1 src/main/runtime/repositories/runtime-repository-settings-controller.ts
 2 src/main/runtime/rpc/dispatcher.ts
-3 src/main/runtime/rpc/methods/accounts/usage-credentials.ts
 1 src/main/runtime/rpc/methods/bots-tools-owned-sign-in.ts
 7 src/main/runtime/rpc/methods/bots-tools.ts # +1 botOwnTool now reads the credential store in its own file; it always did, through botToolSignInState
 1 src/main/runtime/rpc/methods/browser/browser-identity-rpc.ts
@@ -1413,7 +1401,6 @@
 8 src/main/updater/serve-update-handoff.ts
 1 src/main/updater/update-install-exit-watchdog.ts
 3 src/main/updater/updater-events.ts
-6 src/main/usage/scan-worker/usage-scan-worker-spawn.ts
 1 src/main/warp-themes/auto-discovered-theme-files.ts
 6 src/main/warp-themes/discovery.ts
 1 src/main/warp-themes/index.ts
@@ -1499,9 +1486,22 @@
 5 src/main/wsl/orcad/wsl-orcad-instance-adoption.ts
 1 src/main/wsl/orcad/wsl-orcad-liveness-wiring.ts
 1 src/main/wsl/orcad/wsl-orcad-pairing-repair.ts
+1 src/main/zcode/app-server/zcode-app-server-connection.ts # one-shot spawn-absence probe on the app-server spawn
 7 src/main/zcode/hook-service.ts # zcode-app-cli setting.json is read on the same one-shot startup, toggle and uninstall paths as config.json
-3 src/main/zcode/zcode-plan-credential-commands.ts
-3 src/main/zcode/zcode-v2-plan-credentials.ts
+1 src/main/zcode/structured/catalog/zcode-at-rest-commands.ts # one-shot at-rest catalog launch probe
+4 src/main/zcode/structured/catalog/zcode-model-catalog-probe.ts # one-shot model catalog probe: launch, table and executable-missing reads
+4 src/main/zcode/structured/conversation/zcode-conversation-copy.ts # one-shot fork backend launch, table and credential reads
+4 src/main/zcode/structured/launch/zcode-headless-launch.ts # one-shot headless launch: bundled version, runtime and provider table probes
+10 src/main/zcode/structured/launch/zcode-runtime-resolution.ts # one-shot runtime resolution: bundled discovery, ASAR version and provider table probes
+4 src/main/zcode/structured/launch/zcode-structured-launch-resolution.ts # same one-shot launch resolution probes as zcode-headless-launch
+2 src/main/zcode/structured/naming/zcode-naming-run.ts # one-shot naming run launch and table read
+1 src/main/zcode/structured/session-lifecycle/zcode-runtime-registration.ts # the registration's adapter factory calls zcodeStructuredLaunchPart, a one-shot launch probe
+1 src/main/zcode/structured/session-lifecycle/zcode-structured-session-acquisition.ts # one-shot session acquisition probe
+2 src/main/zcode/structured/session-lifecycle/zcode-structured-session-fork.ts # one-shot fork/rewind backend probes
+1 src/main/zcode/structured/session-lifecycle/zcode-structured-session-open.ts # one-shot table read on session open
+1 src/main/zcode/structured/session-lifecycle/zcode-structured-session.ts # one-shot session open probe
+1 src/main/zcode/structured/session-lifecycle/zcode-structured-start.ts # one-shot table read on session start
+1 src/main/zcode/structured/zcode-runtime-metadata.ts # one-shot command capability read
 13 src/shared/agent-hook-listener/claude-session-continuation.ts
 2 src/shared/agent-hook-listener/command-code-transcript.ts
 3 src/shared/agent-hook-listener/grok-result-discovery.ts

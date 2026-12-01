@@ -6229,6 +6229,18 @@
             "addAnotherAccount": "Add another account…",
             "staleCodexSessions_one": "{{count}} Codex session is still on the old account.",
             "staleCodexSessions_other": "{{count}} Codex sessions are still on the old account.",
+            "zcode": {
+              "oneFiveHourCard": "1 five-hour rate-limit reset available",
+              "fiveHourCards": "{{value0}} five-hour rate-limit resets available",
+              "oneWeekCard": "1 weekly rate-limit reset available",
+              "weekCards": "{{value0}} weekly rate-limit resets available",
+              "weekCardTitle": "Use a weekly rate-limit reset?",
+              "weekCardBody": "This spends one GLM Coding Plan weekly rate-limit reset on this account and resets its weekly usage window immediately.",
+              "resetCreditTitle": "Use a rate-limit reset?",
+              "resetCreditBody": "This spends one GLM Coding Plan rate-limit reset on this account and resets its five-hour usage window immediately.",
+              "resetUnconfirmed": "The reset was not confirmed. If the reply was lost, retry uses the saved attempt.",
+              "useWeekCard": "Use weekly reset"
+            },
             "windowWeeks": "{{value0}}wk",
             "museUsageMenu": "Muse Usage",
             "antigravityUsageMenu": "Antigravity Usage"
@@ -6863,7 +6875,8 @@
           "c760c481c5": "Usage Overview",
           "55c910f4f1": "- some model prices are unavailable",
           "enableMuse": "Enable Muse",
-          "noLocalUsageYet": "No local Claude, Codex, OpenCode, or Muse usage found yet. The overview will populate after the next agent session writes token logs.",
+          "noLocalUsageYet": "No local Claude, Codex, OpenCode, Muse, or ZCode usage found yet. The overview will populate after the next agent session writes token logs.",
+          "enableZcode": "Enable ZCode",
           "providersEnabledWithData": "{{enabled}} enabled - {{withData}} with data",
           "sessionCount_one": "{{formatted}} session",
           "sessionCount_other": "{{formatted}} sessions"
@@ -6897,14 +6910,16 @@
             "0bba8ca244": "statistics",
             "0e2a0b6431": "usage",
             "372debfac0": "stats",
-            "26bb901fcd": "Orca stats plus Claude, Codex, OpenCode, Muse token analytics and Grok subscription usage.",
+            "26bb901fcd": "Orca stats plus Claude, Codex, OpenCode, Muse, and ZCode token analytics and Grok subscription usage.",
             "cb2430ae6a": "Stats & Usage",
             "f8a1b2c3d4": "grok",
             "e7f0a1b2c3": "subscription",
             "d6e9f0a1b2": "credits",
             "a3b6c7d8e9": "grok usage",
             "9f2a3b4c5d": "xai",
-            "museKeyword": "muse"
+            "museKeyword": "muse",
+            "zcodeKeyword": "zcode",
+            "zcodeUsageKeyword": "zcode usage"
           }
         },
         "usage": {
@@ -6933,7 +6948,7 @@
               "statusScanning": "Scanning",
               "statusEnabled": "Enabled",
               "statusOff": "Off",
-              "recentCombinedActivity": "Recent combined Claude, Codex, OpenCode, and Muse token activity.",
+              "recentCombinedActivity": "Recent combined Claude, Codex, OpenCode, Muse, and ZCode token activity.",
               "sessionCount_one": "{{formatted}} session",
               "sessionCount_other": "{{formatted}} sessions",
               "turnCount_one": "{{formatted}} turn",
@@ -6970,6 +6985,20 @@
           "emptyMessage": "No local Muse usage found yet for this scope.",
           "noCostNote": "Muse session logs record tokens but not cost, so no cost estimate is shown.",
           "recentSessionsDescription": "Most recent local Muse sessions in this scope."
+        },
+        "ZcodeUsagePane": {
+          "recentSessionsDescription": "Most recent local ZCode sessions in this scope.",
+          "scopeOrca": "Orca workspaces only",
+          "scopeAll": "All local ZCode usage",
+          "title": "ZCode Usage Tracking",
+          "enableLabel": "Enable ZCode usage analytics",
+          "disabledDescription": "Reads the local ZCode CLI usage database to show token, model, and session stats.",
+          "optionsLabel": "ZCode usage options",
+          "refreshAriaLabel": "Refresh ZCode usage",
+          "emptyMessage": "No local ZCode usage found yet for this scope.",
+          "cacheReadInput": "Cache read input",
+          "cacheWriteInput": "Cache write input",
+          "noCostNote": "The ZCode usage database records tokens but not cost, so no cost estimate is shown."
         },
         "usageFormatters": {
           "notScannedYet": "Not scanned yet",
@@ -14536,7 +14565,9 @@
           "terminalTitle": "ZCode sign-in",
           "terminalLabel": "ZCode sign-in terminal",
           "apiKeyInstructions": "Press Enter to start ZCode, then enter /login and choose the API-key option for your plan site. Enter the key in ZCode’s masked prompt.",
-          "oauthInstructions": "Press Enter to run the sign-in command, then open the authorization URL printed by ZCode. Sign-in is saved on this terminal’s execution host."
+          "oauthInstructions": "Press Enter to run the sign-in command, then open the authorization URL printed by ZCode. Sign-in is saved on this terminal’s execution host.",
+          "apiKeyTuiRequired": "The ZCode desktop bundle can run browser sign-in, but API-key setup requires a standalone ZCode CLI that ships the terminal UI.",
+          "resolveFailed": "Could not resolve the installed ZCode CLI."
         },
         "ZcodePlanAccountsSection": {
           "site": {

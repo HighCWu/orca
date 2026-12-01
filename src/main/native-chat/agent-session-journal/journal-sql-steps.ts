@@ -258,7 +258,18 @@ function writeStep(
         ? [{ kind: 'item', epoch: target.epoch, seq: written.cursor.sequence }]
         : []
   }
-  return { commit, outcome: { ...written.outcome, ...(stopped ? { stopped } : {}) } }
+  return {
+    commit,
+    outcome: {
+      ...written.outcome,
+      ...(written.outcome.kind === 'committed' &&
+      step.kind === 'resolved-item' &&
+      step.resolution.kind === 'request-open'
+        ? { itemId: canonicalItemId(db, target, agentJournalItemKey(identity)) }
+        : {}),
+      ...(stopped ? { stopped } : {})
+    }
+  }
 }
 
 function canonicalItemId(

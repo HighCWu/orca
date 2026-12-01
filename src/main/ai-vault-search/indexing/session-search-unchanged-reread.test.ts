@@ -68,5 +68,5 @@ it('keeps the indexed rows when a transcript is reread with only its mtime chang
 
   // Rewriting would retire the session row and insert every message again under new ids.
   expect(indexed()).toEqual(before)
-  expect(store.files()[0]?.mtimeMs).toBe(later.getTime())
+  expect(store.files()[0]?.mtimeMs).toBe((await stat(transcript)).mtimeMs)
 })

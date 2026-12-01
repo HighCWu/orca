@@ -32,7 +32,7 @@ function makeTab(
 }
 
 function makeStatus(paneKey: string, agentType: AgentStatusEntry['agentType']): AgentStatusEntry {
-  const now = Date.now()
+  const now = 0
   return {
     paneKey,
     agentType,

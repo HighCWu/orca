@@ -234,6 +234,12 @@ export function MobileNativeChatNoticeRow({
           onLongPress={onLongPress}
         />
       )
+    case 'model-switch':
+      return (
+        <Text selectable={INLINE_TEXT_SELECTION} style={aside}>
+          {notice.text}
+        </Text>
+      )
     case 'account-switch':
       return (
         <Text selectable={INLINE_TEXT_SELECTION} style={aside}>
@@ -342,11 +348,7 @@ export function MobileNativeChatNoticeRow({
       }
       const Icon = signedIn
         ? CircleCheck
-        : look.tone === 'warning'
-          ? AlertTriangle
-          : look.tone === 'error'
-            ? AlertCircle
-            : Info
+        : { warning: AlertTriangle, error: AlertCircle, notice: Info }[look.tone]
       return (
         <View style={muted ? styles.toneCard : [styles.card, styles.toneCard]}>
           <Icon

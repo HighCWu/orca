@@ -1,0 +1,97 @@
+import type { ZcodeAppServerConnection } from '../../app-server/zcode-app-server-connection-types'
+
+const PERMISSION_MODES_BY_ZCODE_MODE: Record<string, string> = {
+  build: 'ask',
+  edit: 'accept-edits',
+  yolo: 'full-access'
+}
+
+/** The zcode collaboration mode a session reports, as Orca's permission vocabulary. */
+export function permissionModeOfZcodeMode(mode: string | null): string | undefined {
+  return mode ? PERMISSION_MODES_BY_ZCODE_MODE[mode] : undefined
+}
+
+/** The zcode collaboration mode an Orca permission pick writes; undefined has no equivalent. */
+export function zcodeModeOfPermissionMode(permissionMode: string): string | undefined {
+  // Older clients saved Auto before ZCode implemented it; never inherit a broader provider mode.
+  if (permissionMode === 'auto') {
+    return 'build'
+  }
+  for (const [mode, permission] of Object.entries(PERMISSION_MODES_BY_ZCODE_MODE)) {
+    if (permission === permissionMode) {
+      return mode
+    }
+  }
+  return undefined
+}
+
+export class ZcodeCollaborationModes {
+  private currentMode: string | null = null
+  private nonPlanMode = 'build'
+  private planEnabled = false
+  private legacyPlanMode = false
+
+  adopt(mode: unknown, planEnabled?: unknown): void {
+    if (typeof mode !== 'string' || !mode) {
+      return
+    }
+    if (mode === 'plan' && typeof planEnabled !== 'boolean') {
+      this.legacyPlanMode = true
+    }
+    // Newer settings expose permission mode only; old settings still report Plan as a mode.
+    const nextPlan =
+      typeof planEnabled === 'boolean'
+        ? planEnabled
+        : mode === 'plan' || (this.planEnabled && !this.legacyPlanMode)
+    if (mode !== 'plan') {
+      this.currentMode = mode
+      if (mode === 'auto') {
+        this.nonPlanMode = 'build'
+      } else if (permissionModeOfZcodeMode(mode) && (!this.planEnabled || !nextPlan)) {
+        this.nonPlanMode = mode
+      }
+    }
+    this.planEnabled = nextPlan
+  }
+
+  get mode(): string | null {
+    return this.planEnabled ? 'plan' : this.currentMode
+  }
+
+  get permissionMode(): string | undefined {
+    return permissionModeOfZcodeMode(this.planEnabled ? this.nonPlanMode : this.currentMode)
+  }
+
+  async write(
+    connection: Pick<ZcodeAppServerConnection, 'request'>,
+    sessionId: string,
+    key: 'interactionMode' | 'permissionMode',
+    value: string,
+    timeoutMs: number | null
+  ): Promise<Record<string, string>> {
+    const permissionMode = key === 'permissionMode' ? zcodeModeOfPermissionMode(value) : null
+    if (key === 'permissionMode' && !permissionMode) {
+      throw new Error(`zcode has no collaboration mode for permission ${value}`)
+    }
+    // Plan is read-only; a permission pick there changes only the mode restored on leaving it.
+    const mode =
+      key === 'interactionMode'
+        ? value === 'plan'
+          ? 'plan'
+          : this.nonPlanMode
+        : this.planEnabled
+          ? 'plan'
+          : (permissionMode ?? this.nonPlanMode)
+    await connection.request('session/setMode', { sessionId, mode }, { timeoutMs })
+    this.adopt(mode, mode === 'plan')
+    if (permissionMode) {
+      this.nonPlanMode = permissionMode
+    }
+    return {
+      [key]:
+        key === 'permissionMode'
+          ? (permissionModeOfZcodeMode(permissionMode ?? null) ?? value)
+          : value
+    }
+  }
+}
