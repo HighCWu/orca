@@ -104,7 +104,6 @@ function writeStep(
   step: JournalWriterStep,
   savedAt: number
 ): { commit?: JournalDomainLifecycleCommit; outcome: JournalStepOutcome } {
-  let itemId: string | undefined
   const { target } = command
   if (step.kind === 'lifecycle') {
     if (Buffer.byteLength(JSON.stringify(step.input), 'utf8') + 512 > step.reservedBytes) {
@@ -200,10 +199,7 @@ function writeStep(
       savedAt,
       command.facts?.stopSettle
     )
-    return {
-      commit,
-      outcome: { kind: 'committed', wrote: commit.coordinates.length > 0, itemId }
-    }
+    return { commit, outcome: { kind: 'committed', wrote: commit.coordinates.length > 0 } }
   }
   let identity
   let body
@@ -236,7 +232,6 @@ function writeStep(
     }
     identity = resolved.item.identity
     body = resolved.item.body
-    itemId = agentJournalItemKey(identity)
     options = { ...options, turnScope: resolved.item.turnScope ?? options.turnScope }
     stopped = resolved.stopped
   } else {
@@ -263,7 +258,18 @@ function writeStep(
         ? [{ kind: 'item', epoch: target.epoch, seq: written.cursor.sequence }]
         : []
   }
-  return { commit, outcome: { ...written.outcome, ...(stopped ? { stopped } : {}) } }
+  return {
+    commit,
+    outcome: {
+      ...written.outcome,
+      ...(written.outcome.kind === 'committed' &&
+      step.kind === 'resolved-item' &&
+      step.resolution.kind === 'request-open'
+        ? { itemId: canonicalItemId(db, target, agentJournalItemKey(identity)) }
+        : {}),
+      ...(stopped ? { stopped } : {})
+    }
+  }
 }
 
 function canonicalItemId(

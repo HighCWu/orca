@@ -101,10 +101,10 @@ export class ZcodeStructuredPrompts {
         }
       }
     ]
-    lane.apply(events)
     return new Promise((resolve) => {
       entry.settlers.push(resolve)
       this.open.set(key, entry)
+      lane.apply(events)
     })
   }
 
@@ -169,7 +169,7 @@ export class ZcodeStructuredPrompts {
 
   private findByItemId(itemId: string): OpenRequest | null {
     for (const entry of this.open.values()) {
-      if (!entry.claimed && (entry.key === itemId || entry.journalItemId === itemId)) {
+      if (!entry.claimed && entry.journalItemId === itemId) {
         return entry
       }
     }
