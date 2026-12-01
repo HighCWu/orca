@@ -97,7 +97,9 @@ describe('chat temp folder sweeps', () => {
       }
       expect(daemon.rows).toBe(rows)
       await expect(stat(kept)).resolves.toBeDefined()
-      await expect(readFile(join(kept, '.orca-chat'), 'utf8')).resolves.toBe('kept-chat\nrelay-7')
+      await vi.waitFor(async () => {
+        expect(await readFile(join(kept, '.orca-chat'), 'utf8')).toBe('kept-chat\nrelay-7')
+      })
       // Once its agent has exited, the next sweep removes the folder.
       daemon.all[7].exit = { code: 0, signal: null }
       vi.setSystemTime(Date.now() + 5 * MINUTE + 1)
