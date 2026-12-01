@@ -59,7 +59,10 @@ it('hands a send queued on an ended kept agent to a fresh agent once, after its 
     observedAt: HOST_TEST_NOW,
     endedBeforeAcquire: true
   })
-  await eventually(async () => expect((await rig.submission(id))?.handedOverAt).toBeDefined())
+  await eventually(async () => {
+    expect((await rig.submission(id))?.handedOverAt).toBeDefined()
+    expect(rig.dispatch).toHaveBeenCalledTimes(1)
+  })
   expect(dispatchedTo).toEqual(['generation-1'])
   expect(rig.starts).toHaveBeenCalledTimes(2)
   expect((await rig.submission(id))?.rejection).toBeUndefined()
@@ -86,7 +89,10 @@ it('records no failed start when the ended kept agent closes while it opens', as
     startupUnanswered: true,
     endedBeforeAcquire: true
   })
-  await eventually(async () => expect((await rig.submission(id))?.handedOverAt).toBeDefined())
+  await eventually(async () => {
+    expect((await rig.submission(id))?.handedOverAt).toBeDefined()
+    expect(rig.dispatch).toHaveBeenCalledTimes(1)
+  })
   expect(rig.starts).toHaveBeenCalledTimes(2)
   expect(rig.dispatch).toHaveBeenCalledTimes(1)
   const page = await rig.host.history({ sessionId: SESSION, direction: 'tail' })
